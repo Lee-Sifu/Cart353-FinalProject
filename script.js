@@ -61,22 +61,53 @@ let pg; // p5.Graphics object for offscreen rendering
 let ui; // p5.Graphics object for UI overlay
 
 const shaderVert = `
-  attribute vec3 aPosition;
-  varying vec2 vTexCoord;
-  void main() {
-    vTexCoord = (aPosition.xy + 1.0) / 2.0;
-    gl_Position = vec4(aPosition, 1.0);
-  }
-`;
+precision highp float;
+attribute vec3 aPosition;
+attribute vec2 aTexCoord;
+varying vec2 vUV;
+void main() {
+  vUV = aTexCoord;
+  ${FLIP_Y ? "vUV.y = 1.0 - vUV.y;" : ""}
+  vec4 p = vec4(aPosition, 1.0);
+  p.xy = p.xy * 2.0 - 1.0;
+  gl_Position = p;
+}`;
 
 const shaderFrag = `
-  precision mediump float;
-  uniform sampler2D uTexture;
-  varying vec2 vTexCoord;
-  void main() {
-    gl_FragColor = texture2D(uTexture, vTexCoord);
+precision highp float;
+varying vec2 vUV;
+uniform sampler2D uTex;
+uniform float uTime;
+uniform vec2 uRes;
+
+// Cosine palette: change these constants to change the whole look
+vec3 palette(float t) {
+  return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+}
+
+void main() {
+  vec4 s = texture2D(uTex, vUV);
+  float cover = s.g;
+  float pos = cover > 0.001 ? s.r / cover : 0.0;
+  vec3 col = palette(pos * 0.8 + uTime * ${colorSpeed.toFixed(3)});
+
+  // Cheap glow: average nearby coverage and path position
+  float sumR = 0.0, sumG = 0.0;
+  for (int i = -3; i <= 3; i++) {
+    for (int j = -3; j <= 3; j++) {
+      vec4 n = texture2D(uTex, vUV + vec2(float(i), float(j)) * 2.0 / uRes);
+      sumR += n.r;
+      sumG += n.g;
+    }
   }
-`;
+  float glow = sumG / 49.0;
+  float glowPos = sumG > 0.001 ? sumR / sumG : 0.0;
+  vec3 glowCol = palette(glowPos * 0.8 + uTime * ${colorSpeed.toFixed(3)});
+
+  vec3 bg = vec3(0.04);
+  vec3 outc = mix(bg, col, cover) + glowCol * glow * 0.8;
+  gl_FragColor = vec4(outc, 1.0);
+}`;
 
 function setup() {
   createCanvas(700, 700, WEBGL);
