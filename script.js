@@ -89,7 +89,7 @@ void main() {
   vec4 s = texture2D(uTex, vUV);
   float cover = s.g;
   float pos = cover > 0.001 ? s.r / cover : 0.0;
-  vec3 col = palette(pos * 0.8 + uTime * ${colorSpeed.toFixed(3)});
+  vec3 col = palette(pos * 0.8 + uTime * ${hueSpeed.toFixed(3)});
 
   // Cheap glow: average nearby coverage and path position
   float sumR = 0.0, sumG = 0.0;
@@ -102,7 +102,7 @@ void main() {
   }
   float glow = sumG / 49.0;
   float glowPos = sumG > 0.001 ? sumR / sumG : 0.0;
-  vec3 glowCol = palette(glowPos * 0.8 + uTime * ${colorSpeed.toFixed(3)});
+  vec3 glowCol = palette(glowPos * 0.8 + uTime * ${hueSpeed.toFixed(3)});
 
   vec3 bg = vec3(0.04);
   vec3 outc = mix(bg, col, cover) + glowCol * glow * 0.8;
@@ -170,7 +170,7 @@ function draw() {
   }
 
  pg.background(0);
- pg.stroke(pos * 255, 255, 0); 
+ 
 
   const t = millis() / 1000;
   const elapsed = (millis() - startMs) / 1000;
@@ -199,7 +199,7 @@ function draw() {
 }
 
 
-function renderShader(shader) {
+function renderShader() {
    shader(sh);
   sh.setUniform("uTex", pg);
   sh.setUniform("uTime", millis() / 1000);
