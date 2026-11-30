@@ -47,7 +47,7 @@ let growSeconds = 3;    // how long the growth phase lasts
 const rippleAmp = 10; // amplitude of the ripple effect
 const rippleFreq = 3; // frequency of the ripple effect
 const rippleScale = 1.5; // scale of the ripple effect
-const hueSpeed = 40; // speed of hue change in degrees per second
+const hueSpeed = 1.5; // speed of hue change in degrees per second
 
 // mouse interaction
 const mouseRadius = 120; // how far the cursor's influence reaches (px)
@@ -118,6 +118,7 @@ function setup() {
   ui.pixelDensity(1);
   sh = createShader(shaderVert, shaderFrag);
   rebuild();
+  drawingContext.disable(drawingContext.DEPTH_TEST);
 }
 // Rebuild the current preset and compute the segments
 function rebuild() {
@@ -159,7 +160,7 @@ function draw() {
   }
 
   function drawFractal() {
-  background(0, 0, 100);
+  pg.background(0, 0, 0);
   if (failed) {
     fill(0, 0, 0);
     textSize(24);
@@ -168,9 +169,6 @@ function draw() {
          width / 2, height / 2);
     return;
   }
-
- pg.background(0);
- 
 
   const t = millis() / 1000;
   const elapsed = (millis() - startMs) / 1000;
