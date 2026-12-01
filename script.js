@@ -137,6 +137,7 @@ function setup() {
   sh = createShader(shaderVert, shaderFrag);
   rebuild();
   drawingContext.disable(drawingContext.DEPTH_TEST);
+  
 }
 // Rebuild the current preset and compute the segments
 function rebuild() {
@@ -176,6 +177,28 @@ function draw() {
    renderShader(sh);
    drawUI();
   }
+
+  // Ensure the audio context is created and resumed
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = getAudioContext();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 2048;
+    freqData = new Uint8Array(analyser.frequencyBinCount);
+  }
+  if (audioCtex.state === "suspended") audioCtx.resume();
+}
+
+// Stop and clean up any existing audio source
+function stopAudio() {
+  if (audioSrc) { try { audioSrc.disconnect(); } catch (e) {} audioSrc = null; }
+  if (analyser) { try { analyser.disconnect(); } catch (e) {} }
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  if (audioEl) { audioEl.pause(); audioEl = null; }
+  if (audioFileUrl) { URL.revokeObjectURL(audioFileUrl); audioFileUrl = null; }
+  audioOn = false;
+  audioLabel = "no audio: press M for mic, or choose a file below";
+}
 
   function drawFractal() {
   pg.background(0, 0, 0);
