@@ -60,6 +60,24 @@ let sh; // shader object
 let pg; // p5.Graphics object for offscreen rendering
 let ui; // p5.Graphics object for UI overlay
 
+// audio interaction tweaks
+const bassRipple = 12;      // extra ripple at full bass
+const beatPulse = 0.04;     // scale kick on each beat (0.04 = 4%)
+const midHue = 0.25;        // palette shift at full mids
+const trebleGlow = 1.2;     // extra glow at full treble
+
+// Audio State
+let audioCtx, analyser, freqData; // Web Audio API objects
+let audioSrc = null; // Audio source node (mic or file)
+let micStream = null; // MediaStream from getUserMedia
+let audioEl = null; // HTMLAudioElement for file playback
+let audioFileUrl = null; // URL for the uploaded audio file
+let audioOn = false; // true if audio is currently playing
+let audioLabel = "no audio: press M for mic, or choose a file below"; // status message for audio state
+const A = { bass: 0, mid: 0, treble: 0, level: 0, beat: 0 };   // smoothed features, ~0..1
+const peak = { bass: 0.15, mid: 0.15, treble: 0.15 };          // running max for auto-gain
+let bassAvg = 0, lastBeat = 0;
+
 const shaderVert = `
 precision highp float;
 attribute vec3 aPosition;
