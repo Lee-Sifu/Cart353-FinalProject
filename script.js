@@ -78,6 +78,11 @@ const A = { bass: 0, mid: 0, treble: 0, level: 0, beat: 0 };   // smoothed featu
 const peak = { bass: 0.15, mid: 0.15, treble: 0.15 };          // running max for auto-gain
 let bassAvg = 0, lastBeat = 0;
 
+// Pause state and animation clock (advances only while not paused)
+let paused = false;
+let animMs = 0;
+let lastMs = 0;
+
 const shaderVert = `
 precision highp float;
 attribute vec3 aPosition;
@@ -151,7 +156,7 @@ function rebuild() {
   const sentence = build(p);
   segs = [];
   segCount = 0;
-  startMs = millis();
+  startMs = animMs;
 
   if (sentence === null) {
     failed = true;
@@ -179,7 +184,12 @@ function rebuild() {
 }
 
 function draw() {
-   analyzeAudio();
+   const now = millis();
+  if (!paused) {
+    animMs += now - lastMs;   // advance the animation clock
+    analyzeAudio();           // hold audio values while paused
+  }
+  lastMs = now;
    drawFractal();
    renderShader(sh);
    drawUI();
@@ -265,9 +275,9 @@ function analyzeAudio() {
 
   A.beat *= 0.9;
   bassAvg += (A.bass - bassAvg) * 0.05;
-  if (A.bass > bassAvg * 1.25 + 0.08 && millis() - lastBeat > 150) {
+  if (A.bass > bassAvg * 1.25 + 0.08 && animMs - lastBeat > 150) {
     A.beat = 1;
-    lastBeat = millis();
+    lastBeat = animMs;
   }
 }
 
@@ -282,8 +292,8 @@ function analyzeAudio() {
     return;
   }
 
-  const t = millis() / 1000;
-  const elapsed = (millis() - startMs) / 1000;
+  const t = animMs / 1000;
+  const elapsed = (animMs - startMs) / 1000;
 
 
   // Growth progress, eased so it starts fast and settles
@@ -313,7 +323,7 @@ function analyzeAudio() {
 function renderShader() {
    shader(sh);
   sh.setUniform("uTex", pg);
-  sh.setUniform("uTime", millis() / 1000);
+  sh.setUniform("uTime", animMs / 1000);
   sh.setUniform("uRes", [width, height]);
   sh.setUniform("uBass", A.bass);
   sh.setUniform("uMid", A.mid); 
@@ -337,6 +347,7 @@ function drawUI() {
   ui.text(`${currentKey}: ${p.name}  (iterations: ${p.iterations})`, 10, 18);
   ui.text("Press 1-9 to select a preset, click to add an iteration, SPACE to replay", 10, height - 30);
   ui.text("1-9 preset, click: +iteration, SPACE: replay, M: mic, X: stop audio", 10, height - 50);
+  if (paused) ui.text("PAUSED (press P to resume)", width / 2 - 10, 18);
   if (statusMessage) ui.text(statusMessage, 10, height - 52);
 
   image(ui, -width / 2, -height / 2, width, height);
@@ -415,6 +426,8 @@ function keyPressed() {
     startMic();
   } else if (key === "x" || key === "X") { // stop audio
     stopAudio();
+  } else if (key === "p" || key === "P") {
+    togglePause();
   }
 }
 
@@ -434,4 +447,12 @@ if (mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return; // ig
     statusMessage = "";
   }
   rebuild();
+}
+
+function togglePause() {
+  paused = !paused;
+  if (audioEl) {
+    if (paused) audioEl.pause();
+    else audioEl.play();
+  }
 }
