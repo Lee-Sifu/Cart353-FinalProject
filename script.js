@@ -420,6 +420,8 @@ function keyPressed() {
 
 // Click to add an iteration (wraps around at 9)
 function mousePressed() {
+if (mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return; // ignore clicks outside the canvas
+
   const p = presets[currentKey];
   if (p.iterations >= 9) {
     p.iterations = 1;
