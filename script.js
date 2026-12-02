@@ -102,34 +102,31 @@ uniform float uMid;
 uniform float uTreble;
 uniform float uBeat;
 
-// Cosine palette: change these constants to change the whole look
 vec3 palette(float t) {
   return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
 }
 
 void main() {
+  float shift = uTime * ${hueSpeed.toFixed(3)} + uMid * ${midHue.toFixed(3)};
+  float spread = 2.0 + uBass * 2.0;
+
   vec4 s = texture2D(uTex, vUV);
   float cover = s.g;
   float pos = cover > 0.001 ? s.r / cover : 0.0;
-  vec3 col = palette(pos * 0.8 + uTime * ${hueSpeed.toFixed(3)});
-  float shift = uMid * ${midHue.toFixed(3)};
-  col = palette(pos * 0.8 + uTime * ${hueSpeed.toFixed(3)} + shift);
-  col *= 0.5 + 0.5 * uLevel;
-  col *= 1.0 + uTreble * ${trebleGlow.toFixed(3)};
+  vec3 col = palette(pos * 0.8 + shift) * (1.0 + uBeat * 0.5);
 
-  // Cheap glow: average nearby coverage and path position
   float sumR = 0.0, sumG = 0.0;
   for (int i = -3; i <= 3; i++) {
     for (int j = -3; j <= 3; j++) {
-      vec4 n = texture2D(uTex, vUV + vec2(float(i), float(j)) * 2.0 / spread /uRes);
+      vec4 n = texture2D(uTex, vUV + vec2(float(i), float(j)) * spread / uRes);
       sumR += n.r;
       sumG += n.g;
     }
   }
   float glow = sumG / 49.0;
   float glowPos = sumG > 0.001 ? sumR / sumG : 0.0;
-vec3 glowCol = palette(glowPos * 0.8 + shift);
-float glowAmt = 0.8 + uTreble * ${trebleGlow.toFixed(3)} + uBeat * 0.8;
+  vec3 glowCol = palette(glowPos * 0.8 + shift);
+  float glowAmt = 0.8 + uTreble * ${trebleGlow.toFixed(3)} + uBeat * 0.8;
 
   vec3 bg = vec3(0.04);
   vec3 outc = mix(bg, col, cover) + glowCol * glow * glowAmt;
@@ -191,7 +188,7 @@ function draw() {
   // Ensure the audio context is created and resumed
 function ensureAudio() {
   if (!audioCtx) {
-    audioCtx = getAudioContext();
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 2048;
     freqData = new Uint8Array(analyser.frequencyBinCount);
@@ -252,28 +249,25 @@ function band(low, high) {
 }
 
 function analyzeAudio() {
-  if (!audioOn) return;
+  if (!audioOn) {
+    for (const k in A) A[k] *= 0.9;   // fade out instead of freezing
+    return;
+  }
   analyser.getByteFrequencyData(freqData);
+  const raw = { bass: band(20, 150), mid: band(150, 2000), treble: band(2000, 12000) };
 
-  // Smooth the features with a simple low-pass filter
-  const alpha = 0.1;
-  A.bass = (1 - alpha) * A.bass + alpha * band(20, 250);
-  A.mid = (1 - alpha) * A.mid + alpha * band(250, 2000);
-  A.treble = (1 - alpha) * A.treble + alpha * band(2000, 8000);
-  A.level = (1 - alpha) * A.level + alpha * band(20, 8000);
+  for (const k of ["bass", "mid", "treble"]) {
+    peak[k] = max(peak[k] * 0.998, raw[k], 0.15);   // running max for auto-gain
+    const v = raw[k] / peak[k];
+    A[k] += (v - A[k]) * (v > A[k] ? 0.5 : 0.08);  // fast attack, slow release
+  }
+  A.level = (A.bass + A.mid + A.treble) / 3;
 
-  // Update the running peak for auto-gain
-  peak.bass = max(peak.bass * 0.99, A.bass);
-  peak.mid = max(peak.mid * 0.99, A.mid);
-  peak.treble = max(peak.treble * 0.99, A.treble);
-
-  // Detect beats based on bass energy
-  const now = millis() / 1000;
-  if (A.bass > peak.bass * 1.3 && now - lastBeat > 0.3) {
+  A.beat *= 0.9;
+  bassAvg += (A.bass - bassAvg) * 0.05;
+  if (A.bass > bassAvg * 1.25 + 0.08 && millis() - lastBeat > 150) {
     A.beat = 1;
-    lastBeat = now;
-  } else {
-    A.beat *= 0.9; // decay the beat signal
+    lastBeat = millis();
   }
 }
 
@@ -322,7 +316,7 @@ function renderShader() {
   sh.setUniform("uTime", millis() / 1000);
   sh.setUniform("uRes", [width, height]);
   sh.setUniform("uBass", A.bass);
-  sh.setUniform("uMid", A.mid);
+  sh.setUniform("uMid", A.mid); 
   sh.setUniform("uTreble", A.treble);
   sh.setUniform("uBeat", A.beat);
   noStroke();
