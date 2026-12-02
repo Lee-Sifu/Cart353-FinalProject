@@ -110,7 +110,7 @@ uniform float uTreble;
 uniform float uBeat;
 
 vec3 palette(float t) {
-  return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+  return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.5, 0.37, 0.67))); //simple color palette
 }
 
 void main() {
