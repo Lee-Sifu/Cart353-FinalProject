@@ -186,7 +186,7 @@ function ensureAudio() {
     analyser.fftSize = 2048;
     freqData = new Uint8Array(analyser.frequencyBinCount);
   }
-  if (audioCtex.state === "suspended") audioCtx.resume();
+  if (audioCtx.state === "suspended") audioCtx.resume();
 }
 
 // Stop and clean up any existing audio source
@@ -198,6 +198,38 @@ function stopAudio() {
   if (audioFileUrl) { URL.revokeObjectURL(audioFileUrl); audioFileUrl = null; }
   audioOn = false;
   audioLabel = "no audio: press M for mic, or choose a file below";
+}
+async function startMic() {
+  ensureAudio();
+  stopAudio();
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioSrc = audioCtx.createMediaStreamSource(micStream);
+    audioSrc.connect(analyser);
+    audioOn = true;
+    audioLabel = "microphone";
+  } catch (e) {
+    audioLabel = "mic unavailable (" + e.name + ")";
+  }
+}
+
+function onAudioFile(f) {
+  const file = f.file;
+  if (!file || !file.type.startsWith("audio")) {
+    audioLabel = "that doesn't look like an audio file";
+    return;
+  }
+  ensureAudio();
+  stopAudio();
+  audioFileUrl = URL.createObjectURL(file);
+  audioEl = new Audio(audioFileUrl);
+  audioEl.loop = true;
+  audioSrc = audioCtx.createMediaElementSource(audioEl);
+  audioSrc.connect(analyser);
+  analyser.connect(audioCtx.destination);
+  audioEl.play();
+  audioOn = true;
+  audioLabel = file.name;
 }
 
   function drawFractal() {
