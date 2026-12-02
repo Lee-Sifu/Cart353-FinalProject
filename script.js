@@ -47,7 +47,7 @@ let growSeconds = 3;    // how long the growth phase lasts
 const rippleAmp = 10; // amplitude of the ripple effect
 const rippleFreq = 3; // frequency of the ripple effect
 const rippleScale = 1.5; // scale of the ripple effect
-const hueSpeed = 1.5; // speed of hue change in degrees per second
+const hueSpeed = 1.0; // speed of hue change in degrees per second
 
 // mouse interaction
 const mouseRadius = 120; // how far the cursor's influence reaches (px)
@@ -151,7 +151,7 @@ function setup() {
   sh = createShader(shaderVert, shaderFrag);
   rebuild();
   drawingContext.disable(drawingContext.DEPTH_TEST);
-  createFileInput(onAudioFile);
+  createFileInput(onAudioFile).class("file-input");
 }
 // Rebuild the current preset and compute the segments
 function rebuild() {
