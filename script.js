@@ -137,7 +137,7 @@ function setup() {
   sh = createShader(shaderVert, shaderFrag);
   rebuild();
   drawingContext.disable(drawingContext.DEPTH_TEST);
-  
+  createFileInput(onAudioFile);
 }
 // Rebuild the current preset and compute the segments
 function rebuild() {
@@ -173,6 +173,7 @@ function rebuild() {
 }
 
 function draw() {
+   analyzeAudio();
    drawFractal();
    renderShader(sh);
    drawUI();
@@ -230,6 +231,41 @@ function onAudioFile(f) {
   audioEl.play();
   audioOn = true;
   audioLabel = file.name;
+}
+
+function band(low, high) {
+  const nyquist = audioCtx.sampleRate / 2;
+  const lowIndex = floor(low / nyquist * freqData.length);
+  const highIndex = ceil(high / nyquist * freqData.length);
+  let sum = 0;
+  for (let i = lowIndex; i <= highIndex; i++) sum += freqData[i];
+  return sum / (highIndex - lowIndex + 1) / 255;
+}
+
+function analyzeAudio() {
+  if (!audioOn) return;
+  analyser.getByteFrequencyData(freqData);
+
+  // Smooth the features with a simple low-pass filter
+  const alpha = 0.1;
+  A.bass = (1 - alpha) * A.bass + alpha * band(20, 250);
+  A.mid = (1 - alpha) * A.mid + alpha * band(250, 2000);
+  A.treble = (1 - alpha) * A.treble + alpha * band(2000, 8000);
+  A.level = (1 - alpha) * A.level + alpha * band(20, 8000);
+
+  // Update the running peak for auto-gain
+  peak.bass = max(peak.bass * 0.99, A.bass);
+  peak.mid = max(peak.mid * 0.99, A.mid);
+  peak.treble = max(peak.treble * 0.99, A.treble);
+
+  // Detect beats based on bass energy
+  const now = millis() / 1000;
+  if (A.bass > peak.bass * 1.3 && now - lastBeat > 0.3) {
+    A.beat = 1;
+    lastBeat = now;
+  } else {
+    A.beat *= 0.9; // decay the beat signal
+  }
 }
 
   function drawFractal() {
