@@ -97,6 +97,10 @@ varying vec2 vUV;
 uniform sampler2D uTex;
 uniform float uTime;
 uniform vec2 uRes;
+uniform float uBass;
+uniform float uMid;
+uniform float uTreble;
+uniform float uBeat;
 
 // Cosine palette: change these constants to change the whole look
 vec3 palette(float t) {
@@ -108,22 +112,27 @@ void main() {
   float cover = s.g;
   float pos = cover > 0.001 ? s.r / cover : 0.0;
   vec3 col = palette(pos * 0.8 + uTime * ${hueSpeed.toFixed(3)});
+  float shift = uMid * ${midHue.toFixed(3)};
+  col = palette(pos * 0.8 + uTime * ${hueSpeed.toFixed(3)} + shift);
+  col *= 0.5 + 0.5 * uLevel;
+  col *= 1.0 + uTreble * ${trebleGlow.toFixed(3)};
 
   // Cheap glow: average nearby coverage and path position
   float sumR = 0.0, sumG = 0.0;
   for (int i = -3; i <= 3; i++) {
     for (int j = -3; j <= 3; j++) {
-      vec4 n = texture2D(uTex, vUV + vec2(float(i), float(j)) * 2.0 / uRes);
+      vec4 n = texture2D(uTex, vUV + vec2(float(i), float(j)) * 2.0 / spread /uRes);
       sumR += n.r;
       sumG += n.g;
     }
   }
   float glow = sumG / 49.0;
   float glowPos = sumG > 0.001 ? sumR / sumG : 0.0;
-  vec3 glowCol = palette(glowPos * 0.8 + uTime * ${hueSpeed.toFixed(3)});
+vec3 glowCol = palette(glowPos * 0.8 + shift);
+float glowAmt = 0.8 + uTreble * ${trebleGlow.toFixed(3)} + uBeat * 0.8;
 
   vec3 bg = vec3(0.04);
-  vec3 outc = mix(bg, col, cover) + glowCol * glow * 0.8;
+  vec3 outc = mix(bg, col, cover) + glowCol * glow * glowAmt;
   gl_FragColor = vec4(outc, 1.0);
 }`;
 
@@ -289,16 +298,17 @@ function analyzeAudio() {
   const n = floor(eased * segCount);
 
   // Ripples fade in as the drawing finishes, so growth looks clean
-  const amp = rippleAmp * g;
+  const amp = (rippleAmp + A.bass * bassRipple) * g;
+  const pulse = 1 + A.beat * beatPulse + A.bass * 0.02;
+  const cx = width / 2, cy = height / 2;
 
   pg.strokeWeight(1.5);
   for (let i = 0; i < n; i++) {
     const j = i * 4;
    warp(segs[j] * scl + offX, segs[j + 1] * scl + offY, t, amp, g);
-    const x1 = rx, y1 = ry;
+    const x1 = cx + (rx - cx) * pulse, y1 = cy + (ry - cy) * pulse;
     warp(segs[j + 2] * scl + offX, segs[j + 3] * scl + offY, t, amp, g);
-    const x2 = rx, y2 = ry;
-
+    const x2 = cx + (rx - cx) * pulse, y2 = cy + (ry - cy) * pulse;
     const pos = i / segCount;            
     pg.stroke(pos * 255, 255, 0);        
     pg.line(x1, y1, x2, y2);
@@ -311,6 +321,10 @@ function renderShader() {
   sh.setUniform("uTex", pg);
   sh.setUniform("uTime", millis() / 1000);
   sh.setUniform("uRes", [width, height]);
+  sh.setUniform("uBass", A.bass);
+  sh.setUniform("uMid", A.mid);
+  sh.setUniform("uTreble", A.treble);
+  sh.setUniform("uBeat", A.beat);
   noStroke();
   rect(0, 0, width, height);
   resetShader();
