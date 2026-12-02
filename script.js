@@ -62,8 +62,8 @@ let ui; // p5.Graphics object for UI overlay
 
 // audio interaction tweaks
 const bassRipple = 12;      // extra ripple at full bass
-const beatPulse = 0.04;     // scale kick on each beat (0.04 = 4%)
-const midHue = 0.25;        // palette shift at full mids
+const beatPulse = 0.50;     // scale kick on each beat (0.04 = 4%)
+const midHue = 0.50;        // palette shift at full mids
 const trebleGlow = 1.2;     // extra glow at full treble
 
 // Audio State
