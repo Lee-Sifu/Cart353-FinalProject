@@ -335,8 +335,8 @@ function drawUI() {
 
   if (failed) ui.text("This preset exceeds the drawing limit.", 10, 40);
   ui.text(`${currentKey}: ${p.name}  (iterations: ${p.iterations})`, 10, 18);
-  ui.text("Press 1-9 to select a preset, click to add an iteration, SPACE to replay",
-          10, height - 30);
+  ui.text("Press 1-9 to select a preset, click to add an iteration, SPACE to replay", 10, height - 30);
+  ui.text("1-9 preset, click: +iteration, SPACE: replay, M: mic, X: stop audio", 10, height - 50);
   if (statusMessage) ui.text(statusMessage, 10, height - 52);
 
   image(ui, -width / 2, -height / 2, width, height);
