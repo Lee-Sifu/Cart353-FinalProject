@@ -62,8 +62,8 @@ let ui; // p5.Graphics object for UI overlay
 
 // audio interaction tweaks
 const bassRipple = 12;      // extra ripple at full bass
-const beatPulse = 0.50;     // scale kick on each beat (0.04 = 4%)
-const midHue = 0.50;        // palette shift at full mids
+const beatPulse = 0.09;     // scale kick on each beat (0.04 = 4%)
+const midHue = 0.15;        // palette shift at full mids
 const trebleGlow = 1.2;     // extra glow at full treble
 
 // Audio State
@@ -200,7 +200,8 @@ function ensureAudio() {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 2048;
+    analyser.fftSize = 1024;
+    analyser.smoothingTimeConstant = 0.3;
     freqData = new Uint8Array(analyser.frequencyBinCount);
   }
   if (audioCtx.state === "suspended") audioCtx.resume();
@@ -269,7 +270,7 @@ function analyzeAudio() {
   for (const k of ["bass", "mid", "treble"]) {
     peak[k] = max(peak[k] * 0.998, raw[k], 0.15);   // running max for auto-gain
     const v = raw[k] / peak[k];
-    A[k] += (v - A[k]) * (v > A[k] ? 0.5 : 0.08);  // fast attack, slow release
+    A[k] += (v - A[k]) * (v > A[k] ? 0.85 : 0.08);  // fast attack, slow release
   }
   A.level = (A.bass + A.mid + A.treble) / 3;
 
