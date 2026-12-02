@@ -83,6 +83,7 @@ let paused = false;
 let animMs = 0;
 let lastMs = 0;
 
+// Vertex and fragment shaders for post-processing
 const shaderVert = `
 precision highp float;
 attribute vec3 aPosition;
@@ -96,6 +97,7 @@ void main() {
   gl_Position = p;
 }`;
 
+// Fragment shader for color palette and glow effect
 const shaderFrag = `
 precision highp float;
 varying vec2 vUV;
@@ -138,6 +140,7 @@ void main() {
   gl_FragColor = vec4(outc, 1.0);
 }`;
 
+// Setup the canvas, graphics buffers, and shader
 function setup() {
   createCanvas(700, 700, WEBGL);
   pg = createGraphics(700, 700);   // 2D buffer the fractal is drawn into
@@ -183,6 +186,7 @@ function rebuild() {
   growSeconds = constrain(segCount / 1500, 1.5, 6);
 }
 
+// Main draw loop: update animation clock, analyze audio, draw fractal, render shader, draw UI
 function draw() {
    const now = millis();
   if (!paused) {
@@ -231,6 +235,7 @@ async function startMic() {
   }
 }
 
+// Handle an uploaded audio file
 function onAudioFile(f) {
   const file = f.file;
   if (!file || !file.type.startsWith("audio")) {
@@ -250,6 +255,7 @@ function onAudioFile(f) {
   audioLabel = file.name;
 }
 
+// Compute the average amplitude in a frequency band (low..high Hz)
 function band(low, high) {
   const nyquist = audioCtx.sampleRate / 2;
   const lowIndex = floor(low / nyquist * freqData.length);
@@ -259,6 +265,7 @@ function band(low, high) {
   return sum / (highIndex - lowIndex + 1) / 255;
 }
 
+// Analyze the audio input and update the smoothed features in A
 function analyzeAudio() {
   if (!audioOn) {
     for (const k in A) A[k] *= 0.9;   // fade out instead of freezing
@@ -282,6 +289,7 @@ function analyzeAudio() {
   }
 }
 
+// Draw the fractal into the offscreen buffer, applying growth and ripple effects
   function drawFractal() {
   pg.background(0, 0, 0);
   if (failed) {
@@ -320,7 +328,7 @@ function analyzeAudio() {
   }
 }
 
-
+// Render the shader with the fractal texture and audio parameters
 function renderShader() {
    shader(sh);
   sh.setUniform("uTex", pg);
@@ -386,6 +394,7 @@ function build(p) {
   return s;
 }
 
+// Compute the length of the expanded string without actually building it
 function expandedLength(sentence, p) {
   let length = 0;
   for (const c of sentence) {
