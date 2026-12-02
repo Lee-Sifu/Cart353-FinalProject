@@ -411,7 +411,11 @@ function keyPressed() {
   } else if (key === " ") {
     rebuild();
     return false; // prevent scrolling
-  }    
+  }  else if (key === "m" || key === "M") { // mic
+    startMic();
+  } else if (key === "x" || key === "X") { // stop audio
+    stopAudio();
+  }
 }
 
 // Click to add an iteration (wraps around at 9)
