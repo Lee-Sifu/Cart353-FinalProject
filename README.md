@@ -7,7 +7,11 @@ The Web Audio API, I used a AnalyserNode reading the frequency spectrum from the
 
 # Main key inputs
 Number keys 1-9 switch between presets, and mouse clicking adds another iteration of detail.
+
 Space bar to replay
+
 P for pause and resume the screen.
+
 M for mic 
+
 X to stop audio
