@@ -99,20 +99,21 @@ void main() {
 
 // Fragment shader for color palette and glow effect
 const shaderFrag = `
-precision highp float;
-varying vec2 vUV;
-uniform sampler2D uTex;
-uniform float uTime;
-uniform vec2 uRes;
-uniform float uBass;
-uniform float uMid;
-uniform float uTreble;
-uniform float uBeat;
+precision highp float; // precision qualifier for fragment shader
+varying vec2 vUV; // varying variable to receive texture coordinates from vertex shader
+uniform sampler2D uTex; // uniform variable for the input texture
+uniform float uTime; // uniform variable for the elapsed time
+uniform vec2 uRes; // uniform variable for the resolution of the output
+uniform float uBass; // uniform variable for the bass level
+uniform float uMid; // uniform variable for the mid level
+uniform float uTreble; // uniform variable for the treble level
+uniform float uBeat; // uniform variable for the beat level
 
+//simple color palette
 vec3 palette(float t) {
-  return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.5, 0.37, 0.67))); //simple color palette
+  return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.5, 0.37, 0.67))); 
 }
-
+// Main fragment shader function
 void main() {
   float shift = uTime * ${hueSpeed.toFixed(3)} + uMid * ${midHue.toFixed(3)};
   float spread = 2.0 + uBass * 2.0;
@@ -142,16 +143,16 @@ void main() {
 
 // Setup the canvas, graphics buffers, and shader
 function setup() {
-  createCanvas(700, 700, WEBGL);
+  createCanvas(700, 700, WEBGL); // create a 700x700 canvas with WEBGL renderer
   pg = createGraphics(700, 700);   // 2D buffer the fractal is drawn into
-  pg.pixelDensity(1);
-  pixelDensity(1);
+  pg.pixelDensity(1); // avoid high-DPI scaling for consistent pixel coordinates
+  pixelDensity(1); // avoid high-DPI scaling for consistent pixel coordinates
   ui = createGraphics(700, 700);   // 2D buffer for the UI overlay
-  ui.pixelDensity(1);
-  sh = createShader(shaderVert, shaderFrag);
-  rebuild();
-  drawingContext.disable(drawingContext.DEPTH_TEST);
-  createFileInput(onAudioFile).class("file-input");
+  ui.pixelDensity(1); // avoid high-DPI scaling for consistent pixel coordinates
+  sh = createShader(shaderVert, shaderFrag); // shader for post-processing
+  rebuild(); // build the initial preset
+  drawingContext.disable(drawingContext.DEPTH_TEST); // disable depth testing for 2D rendering  
+  createFileInput(onAudioFile).class("file-input"); // file input for audio files
 }
 // Rebuild the current preset and compute the segments
 function rebuild() {
@@ -194,9 +195,9 @@ function draw() {
     analyzeAudio();           // hold audio values while paused
   }
   lastMs = now;
-   drawFractal();
-   renderShader(sh);
-   drawUI();
+   drawFractal(); // draw the fractal into the offscreen buffer
+   renderShader(sh); // render the shader with the fractal texture and audio parameters
+   drawUI(); // draw the UI overlay
   }
 
   // Ensure the audio context is created and resumed
@@ -242,17 +243,17 @@ function onAudioFile(f) {
     audioLabel = "that doesn't look like an audio file";
     return;
   }
-  ensureAudio();
-  stopAudio();
-  audioFileUrl = URL.createObjectURL(file);
-  audioEl = new Audio(audioFileUrl);
-  audioEl.loop = true;
-  audioSrc = audioCtx.createMediaElementSource(audioEl);
-  audioSrc.connect(analyser);
-  analyser.connect(audioCtx.destination);
-  audioEl.play();
-  audioOn = true;
-  audioLabel = file.name;
+  ensureAudio(); // create the audio context if it doesn't exist
+  stopAudio(); // stop any existing audio source
+  audioFileUrl = URL.createObjectURL(file); // create a URL for the uploaded file
+  audioEl = new Audio(audioFileUrl); // create an HTMLAudioElement for playback
+  audioEl.loop = true; // loop the audio
+  audioSrc = audioCtx.createMediaElementSource(audioEl); // create a MediaElementSourceNode from the audio element
+  audioSrc.connect(analyser); // connect the source to the analyser
+  analyser.connect(audioCtx.destination); // connect the analyser to the audio context destination (speakers)
+  audioEl.play(); // start playback
+  audioOn = true; // set the audioOn flag to true
+  audioLabel = file.name; // update the audio label to show the file name
 }
 
 // Compute the average amplitude in a frequency band (low..high Hz)
@@ -274,6 +275,8 @@ function analyzeAudio() {
   analyser.getByteFrequencyData(freqData);
   const raw = { bass: band(20, 150), mid: band(150, 2000), treble: band(2000, 12000) };
 
+  // Update the smoothed features A using a running max for auto-gain 
+  // and fast attack/slow release smoothing
   for (const k of ["bass", "mid", "treble"]) {
     peak[k] = max(peak[k] * 0.998, raw[k], 0.15);   // running max for auto-gain
     const v = raw[k] / peak[k];
@@ -301,6 +304,7 @@ function analyzeAudio() {
     return;
   }
 
+  // Compute the elapsed time since the start of the growth animation
   const t = animMs / 1000;
   const elapsed = (animMs - startMs) / 1000;
 
@@ -315,6 +319,7 @@ function analyzeAudio() {
   const pulse = 1 + A.beat * beatPulse + A.bass * 0.02;
   const cx = width / 2, cy = height / 2;
 
+  // Draw the segments with warping and color based on position
   pg.strokeWeight(1.5);
   for (let i = 0; i < n; i++) {
     const j = i * 4;
@@ -352,6 +357,7 @@ function drawUI() {
   ui.textSize(16);
   ui.textAlign(LEFT, TOP);
 
+  // Display messages about the current preset and controls
   if (failed) ui.text("This preset exceeds the drawing limit.", 10, 40);
   ui.text(`${currentKey}: ${p.name}  (iterations: ${p.iterations})`, 10, 18);
   ui.text("Press 1-9 to select a preset, click to add an iteration, SPACE to replay", 10, height - 30);
@@ -366,9 +372,11 @@ function drawUI() {
 function warp(x, y, t, amp, g) {
   const ox = x, oy = y;
 
+  // Ripple effect based on sine and cosine waves
   x += sin(oy * rippleScale + t * rippleFreq) * amp;
   y += cos(ox * rippleScale + t * rippleFreq * 0.87) * amp;
 
+  // Mouse interaction: push points away from the cursor
   const dx = ox - mouseX, dy = oy - mouseY;
   const d2 = dx * dx + dy * dy;
   if (d2 < mouseRadius * mouseRadius && d2 > 0.01) {
@@ -410,6 +418,7 @@ function walk(sentence, p, cb) {
   const turn = radians(p.angle);
   const stack = [];
 
+  // Iterate through the sentence and interpret each character
   for (const c of sentence) {
     if (p.draws.includes(c)) {
       const nx = x + cos(a);
@@ -445,6 +454,7 @@ function keyPressed() {
 function mousePressed() {
 if (mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return; // ignore clicks outside the canvas
 
+// Increment the iteration count for the current preset, wrapping around at 9
   const p = presets[currentKey];
   if (p.iterations >= 9) {
     p.iterations = 1;
@@ -459,6 +469,7 @@ if (mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return; // ig
   rebuild();
 }
 
+// Toggle pause/resume of the animation and audio
 function togglePause() {
   paused = !paused;
   if (audioEl) {
